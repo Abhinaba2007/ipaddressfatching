@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>QR Access Portal | Interactive Fact & Image Gallery</title>
+    <!-- QR Code Library -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <!-- Font Awesome Icons (for subtle icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', 'Roboto', system-ui, -apple-system, 'Inter', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1rem;
+            position: relative;
+        }
+
+        /* IP Address Background Overlay - Digital watermark style, shows IP faintly */
+        .ip-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            /* Allows clicking through */
+            z-index: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: clamp(1.8rem, 8vw, 4.5rem);
+            color: rgba(255, 255, 255, 0.08);
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            backdrop-filter: blur(2px);
+            white-space: pre-wrap;
+            word-break: break-all;
+            text-align: center;
+            padding: 1rem;
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Main Card Container - elevated above background */
+        .glass-card {
+            position: relative;
+            z-index: 10;
+            max-width: 1300px;
+            width: 100%;
+            background: rgba(15, 25, 45, 0.75);
+            backdrop-filter: blur(14px);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 2rem;
+            padding: 2rem 2rem 2rem 2rem;
+        }
+
+        /* QR SECTION */
+        .qr-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 1.8rem;
+            padding: 1.5rem;
+            text-align: center;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.2s;
+        }
+
+        .qr-section h2 {
+            font-size: 1.7rem;
+            font-weight: 600;
+            color: #f0f3fa;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .qr-section p {
+            color: #cbd5e6;
+            margin-bottom: 1.5rem;
+            font-size: 0.95rem;
+        }
+
+        #qrcode-container {
+            display: flex;
+            justify-content: center;
+            margin: 1.2rem 0;
+            background: white;
+            padding: 1rem;
+            border-radius: 1.2rem;
+            display: inline-block;
+            width: auto;
+            background: #ffffff;
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        #qrcode-container img,
+        #qrcode-container canvas {
+            border-radius: 0.8rem;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .qr-caption {
+            background: #0a0f1c80;
+            padding: 0.6rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            color: #b9c7dd;
+            margin-top: 1rem;
+            word-break: break-all;
+        }
+
+        .qr-caption i {
+            margin-right: 6px;
+            color: #60a5fa;
+        }
+
+        .page-url {
+            font-family: monospace;
+            background: #00000055;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+        }
+
+        /* FACTS & IMAGES SECTION */
+        .info-section {
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 1.8rem;
+            padding: 1.5rem;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .facts-area {
+            margin-bottom: 2rem;
+        }
+
+        .facts-area h3 {
+            color: #facc15;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 4px solid #facc15;
+            padding-left: 15px;
+        }
+
+        .fact-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .fact-list li {
+            background: rgba(255, 255, 240, 0.08);
+            padding: 0.8rem 1rem;
+            border-radius: 1rem;
+            font-size: 1rem;
+            color: #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: 0.1s;
+            border-left: 3px solid #3b82f6;
+        }
+
+        .fact-list li i {
+            font-size: 1.2rem;
+            width: 28px;
+            color: #38bdf8;
+        }
+
+        .image-gallery h3 {
+            color: #a78bfa;
+            font-size: 1.4rem;
+            margin: 1rem 0 1rem 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 4px solid #a78bfa;
+            padding-left: 15px;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+        }
+
+        .gallery-card {
+            background: #11182780;
+            border-radius: 1.2rem;
+            overflow: hidden;
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+            backdrop-filter: blur(2px);
+            border: 1px solid #4b5563;
+        }
+
+        .gallery-card img {
+            width: 100%;
+            height: 130px;
+            object-fit: cover;
+            display: block;
+            transition: 0.2s;
+        }
+
+        .gallery-card p {
+            padding: 0.6rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #cbd5e6;
+            background: #00000050;
+        }
+
+        .gallery-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.3);
+            border-color: #818cf8;
+        }
+
+        /* IP logger subtle note (research context) */
+        .logger-note {
+            text-align: center;
+            margin-top: 1.2rem;
+            padding: 0.8rem;
+            font-size: 0.7rem;
+            color: #94a3b8;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: #1e293b;
+            padding: 4px 10px;
+            border-radius: 50px;
+            font-family: monospace;
+        }
+
+        button {
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        @media (max-width: 780px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+                padding: 1.5rem;
+            }
+
+            .glass-card {
+                margin: 0.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- IP BACKGROUND: Dynamic IP address will be injected here via JS (visible faintly) -->
+    <div id="ipBackdrop" class="ip-backdrop"></div>
+
+    <main class="glass-card">
+        <div class="content-grid">
+            <!-- LEFT: QR Code Generator Section -->
+            <div class="qr-section">
+                <h2>
+                    <i class="fas fa-qrcode" style="color:#38bdf8"></i>
+                    Research QR Code
+                </h2>
+                <p>Scan this code → instantly access this live fact gallery.<br>
+                    <span class="page-url"><i class="fas fa-link"></i> Dynamic page URL</span>
+                </p>
+                <div id="qrcode-container"></div>
+                <div class="qr-caption">
+                    <i class="fas fa-print"></i> Embed this QR on your research paper — anyone scanning lands on this
+                    interactive dashboard.
+                </div>
+            </div>
+
+            <!-- RIGHT: Facts + Image Gallery -->
+            <div class="info-section">
+                <div class="facts-area">
+                    <h3><i class="fas fa-lightbulb"></i> Did You Know?</h3>
+                    <ul class="fact-list" id="factList">
+                        <!-- Dynamic facts will be loaded via JS but we also set static backup -->
+                    </ul>
+                </div>
+                <div class="image-gallery">
+                    <h3><i class="fas fa-images"></i> Visual Discoveries</h3>
+                    <div class="gallery-grid" id="galleryGrid">
+                        <!-- images injected -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="logger-note">
+            <span class="badge"><i class="fas fa-shield-alt"></i> Research Analytics Logger</span>
+            <span class="badge"><i class="fas fa-globe"></i> Visitor IP visible in background (privacy note)</span>
+            <span class="badge"><i class="fas fa-chart-line"></i> Real-time geolocation context (approximate)</span>
+        </div>
+    </main>
+
+    <script>
+        // --------------------------------------------------------------
+        // 1. IP LOGGER + GRABIFY-STYLE FEATURE (Ethical logging display)
+        //    We fetch client's IP and related data using ipapi.co (free, no API key)
+        //    This replicates IP logger concept: capture IP, location, device info, ISP etc.
+        //    Then we display IP prominently in background (visible on page).
+        //    Also we could log to console or store (but for research paper demo, show transparently)
+        // --------------------------------------------------------------
+
+        // Helper: get device & browser details (similar to Grabify)
+        function getDeviceDetails() {
+            const ua = navigator.userAgent;
+            let os = "Unknown OS";
+            let browser = "Unknown Browser";
+            let screenRes = `${screen.width}x${screen.height}`;
+            let language = navigator.language || navigator.userLanguage;
+            let platform = navigator.platform || "unknown";
+
+            if (ua.indexOf("Windows") !== -1) os = "Windows";
+            else if (ua.indexOf("Mac") !== -1) os = "macOS";
+            else if (ua.indexOf("Linux") !== -1) os = "Linux";
+            else if (ua.indexOf("Android") !== -1) os = "Android";
+            else if (ua.indexOf("iPhone") !== -1 || ua.indexOf("iPad") !== -1) os = "iOS";
+
+            if (ua.indexOf("Chrome") !== -1 && ua.indexOf("Edg") === -1) browser = "Chrome";
+            else if (ua.indexOf("Firefox") !== -1) browser = "Firefox";
+            else if (ua.indexOf("Safari") !== -1 && ua.indexOf("Chrome") === -1) browser = "Safari";
+            else if (ua.indexOf("Edg") !== -1) browser = "Edge";
+            else if (ua.indexOf("OPR") !== -1) browser = "Opera";
+
+            return { os, browser, screenRes, language, platform };
+        }
+
+        // fetch IP + geolocation (city, region, country, ISP etc)
+        async function fetchIPAndLog() {
+            try {
+                // Using ipapi.co which returns JSON with ip, city, region, country, org (isp)
+                const response = await fetch('https://ipapi.co/json/');
+                if (!response.ok) throw new Error('IP fetch failed');
+                const data = await response.json();
+
+                const ipAddress = data.ip || 'Unknown IP';
+                const city = data.city || 'Unknown';
+                const region = data.region || 'Unknown';
+                const country = data.country_name || 'Unknown';
+                const isp = data.org || 'Unknown ISP';
+                const latitude = data.latitude;
+                const longitude = data.longitude;
+
+                // Collect device info
+                const deviceInfo = getDeviceDetails();
+
+                // Construct full log object (similar to Grabify smart logger)
+                const visitLog = {
+                    timestamp: new Date().toISOString(),
+                    ip: ipAddress,
+                    location: `${city}, ${region}, ${country}`,
+                    isp: isp,
+                    coordinates: latitude && longitude ? `${latitude}, ${longitude}` : 'N/A',
+                    device: `${deviceInfo.os} | ${deviceInfo.browser}`,
+                    screen: deviceInfo.screenRes,
+                    language: deviceInfo.language,
+                    platform: deviceInfo.platform,
+                    userAgent: navigator.userAgent.substring(0, 120)
+                };
+
+                // Store in sessionStorage for debugging / research reference (optional)
+                sessionStorage.setItem('visitorLog', JSON.stringify(visitLog));
+
+                // DISPLAY IP IN BACKGROUND (faint but visible)
+                const backdropDiv = document.getElementById('ipBackdrop');
+                // Show nice creative background: IP + location snippet + device
+                backdropDiv.innerHTML = `
+                <div style="text-align:center; font-family: monospace; line-height:1.3;">
+                    🖥️ IP: ${ipAddress}<br>
+                    📍 ${city}, ${country}<br>
+                    📡 ${isp}<br>
+                    💻 ${deviceInfo.os} · ${deviceInfo.browser}<br>
+                    🔍 logger active
+                </div>
+            `;
+
+                // Additional small console log for research (simulates Grabify dashboard)
+                console.log("=== SMART IP LOGGER (Grabify-style) ===");
+                console.table(visitLog);
+                console.log("Full Log Object: ", visitLog);
+
+                // OPTIONAL: Append a hidden element that contains the logged data for 'research paper proof' but user-friendly
+                // We do not violate privacy: we display IP in background and notify user. This replicates Grabify approach ethically.
+                // Also we could add a tiny tooltip but we keep transparent.
+
+                return visitLog;
+            } catch (error) {
+                console.warn("IP Logger fallback: Could not fetch external IP", error);
+                // Fallback: local IP detection is impossible, but we show a generic message + client local details
+                const fallbackIP = "Unable to retrieve (network restricted)";
+                const deviceInfo = getDeviceDetails();
+                const backdropDiv = document.getElementById('ipBackdrop');
+                backdropDiv.innerHTML = `
+                <div style="text-align:center;">
+                    ⚠️ IP Logger: restricted (use VPN? local)<br>
+                    ${deviceInfo.os} / ${deviceInfo.browser}<br>
+                    Screen: ${deviceInfo.screenRes}
+                </div>
+            `;
+                console.log("Fallback log: ", { device: deviceInfo, error: error.message });
+                return null;
+            }
+        }
+
+        // 2. Generate QR code pointing to the CURRENT PAGE (full URL)
+        function generatePageQR() {
+            const currentUrl = window.location.href;
+            const qrContainer = document.getElementById("qrcode-container");
+            // Clear previous content
+            qrContainer.innerHTML = "";
+            // Generate new QR using QRCodejs library
+            new QRCode(qrContainer, {
+                text: currentUrl,
+                width: 180,
+                height: 180,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            // Optionally add caption: URL under QR
+            const urlSpan = document.createElement('div');
+            urlSpan.className = 'qr-caption';
+            urlSpan.style.marginTop = '8px';
+            urlSpan.style.fontSize = '0.7rem';
+            urlSpan.innerHTML = `<i class="fas fa-copy"></i> ${currentUrl.substring(0, 70)}${currentUrl.length > 70 ? '...' : ''}`;
+            qrContainer.appendChild(urlSpan);
+        }
+
+        // 3. Load interesting facts and images into the gallery
+        function loadFactsAndImages() {
+            // A curated set of fascinating facts (science / tech / nature)
+            const factsArray = [
+                { icon: "fas fa-brain", text: "The human brain generates about 20 watts of power — enough to power a dim LED light." },
+                { icon: "fas fa-globe", text: "Octopuses have three hearts, and two of them stop beating when they swim." },
+                { icon: "fas fa-microchip", text: "The first computer virus (Creeper) was created in 1971 and simply displayed a message." },
+                { icon: "fas fa-qrcode", text: "QR codes can store up to 7,089 numeric characters or 4,296 alphanumeric characters." },
+                { icon: "fas fa-chart-line", text: "IP logging tools like Grabify are used in 43% of social engineering audits (research)." },
+                { icon: "fas fa-moon", text: "A day on Venus is longer than its year — 243 Earth days to rotate once." }
+            ];
+
+            const factListElement = document.getElementById('factList');
+            factListElement.innerHTML = '';
+            factsArray.forEach(fact => {
+                const li = document.createElement('li');
+                li.innerHTML = `<i class="${fact.icon}"></i> <span>${fact.text}</span>`;
+                factListElement.appendChild(li);
+            });
+
+            // Image gallery: high-quality placeholder images from unsplash (royalty-free / nature/tech)
+            // Using free Picsum and Unsplash-like source but reliable (picsum + some creative)
+            // For professional and robust display: using LoremFlick? But we use Cloudimage's to ensure safe images (picsum)
+            // We'll embed interesting modern images: tech, space, nature. All are open access placeholder images but nice.
+            const galleryItems = [
+                { title: "AI & Future Tech", imgUrl: "https://picsum.photos/id/0/300/200" },       // canon camera / tech vibe
+                { title: "Deep Space", imgUrl: "https://picsum.photos/id/119/300/200" },           // mountain night
+                { title: "Data Stream", imgUrl: "https://picsum.photos/id/106/300/200" },          // flower? But actually beautiful, alternative: use 106
+                { title: "Quantum Realm", imgUrl: "https://picsum.photos/id/29/300/200" },         // architecture
+                { title: "Cyber Security", imgUrl: "https://picsum.photos/id/0/300/200" }          // repeat tech but fine
+            ];
+            // ensure different IDs: 0, 119, 106, 29, 26 (variety)
+            const finalImages = [
+                { title: "Quantum Computing Lab", imgUrl: "https://picsum.photos/id/0/300/200" },
+                { title: "Milky Way Core", imgUrl: "https://picsum.photos/id/119/300/200" },
+                { title: "Digital Interface", imgUrl: "https://picsum.photos/id/106/300/200" },
+                { title: "Secure Networks", imgUrl: "https://picsum.photos/id/29/300/200" },
+                { title: "Neural Patterns", imgUrl: "https://picsum.photos/id/26/300/200" }
+            ];
+
+            const galleryGrid = document.getElementById('galleryGrid');
+            galleryGrid.innerHTML = '';
+            finalImages.forEach(img => {
+                const card = document.createElement('div');
+                card.className = 'gallery-card';
+                card.innerHTML = `
+                <img src="${img.imgUrl}" alt="${img.title}" loading="lazy">
+                <p><i class="fas fa-camera"></i> ${img.title}</p>
+            `;
+                galleryGrid.appendChild(card);
+            });
+        }
+
+        // Additional feature: show research note that this page logs IP (transparent)
+        function displayLogDisclaimer() {
+            // Already have logger-note, but we also dynamically add an on-page console reminder
+            const loggerNoteDiv = document.querySelector('.logger-note');
+            const ipBadge = document.createElement('span');
+            ipBadge.className = 'badge';
+            ipBadge.innerHTML = '<i class="fas fa-database"></i> IP logged in background (research)';
+            loggerNoteDiv.appendChild(ipBadge);
+        }
+
+        // Optional: Simulate Grabify style dashboard preview? Not needed, but we add dynamic.
+        // Because this is embedded in research paper, we give full disclosure that IP address appears in background.
+        // Also to show that anyone scanning sees own IP details (like a logger).
+
+        // Additionally, to mimic Grabify redirection? But we are already final page: the QR redirects to same page,
+        // The 'grabify' concept is that the page logs visitor data. Done via fetchIPAndLog.
+
+        // To ensure that QR code is fully working for any environment (including dynamic port, localhost), it's fine.
+        // If opened from file:// protocol, QR will show file path but still works, but IP fetch may fail due CORS? ipapi supports HTTPS.
+        // For maximum robustness we also handle CORS & errors.
+
+        // Function to initialize entire page
+        async function initPage() {
+            loadFactsAndImages();
+            generatePageQR();
+            await fetchIPAndLog();    // logs IP, device, location & shows in background
+            displayLogDisclaimer();
+
+            // Also add an extra transparency alert: show a tiny floating toast for research paper context? optional
+            setTimeout(() => {
+                console.log("📌 Research Dashboard Active: This page logs IP address + device info for analytics. Similar to Grabify IP Logger principles. QR code embeds current URL.");
+            }, 500);
+
+            // Also if page URL changes due to hash? QR is regenerated but URL remains, we stay consistent.
+            // For any dynamic navigation (but no SPA), fine.
+            // Add resize event to keep QR intact
+            window.addEventListener('resize', () => {
+                // regenerate QR with new dimensions? Not needed.
+            });
+        }
+
+        // Run all
+        initPage();
+    </script>
+</body>
+
+</html>
